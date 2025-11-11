@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "node test.js",
-    "code-test": "node test-code-agent.js"
+    "code-test": "node test-code-agent.js",
+    "vertex-test": "node test-vertex.js"
   },
   "dependencies": {
     "openai": "^4.70.4",

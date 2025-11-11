@@ -29,6 +29,12 @@ Tests 7 code analysis tools (semantic search, graph navigation, etc.):
 npm run code-test
 ```
 
+### Vertex AI Format Test
+Tests basic tools using Vertex AI's native format (uses same tools as basic test):
+```bash
+npm run vertex-test
+```
+
 ## What It Tests
 
 **Basic Test (`npm test`):**
