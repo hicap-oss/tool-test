@@ -304,7 +304,7 @@ Use the tools by calling them as functions, not by describing them in your respo
     });
     console.log('└' + '─'.repeat(78) + '┘\n');
     
-    console.log('📤 Sending request to Claude Sonnet 4.5...\n');
+    console.log(`📤 Sending request to ${MODEL}...\n`);
 
     const messages = [
       { role: 'user', content: userMessage }
