@@ -4,6 +4,7 @@
  */
 
 import 'dotenv/config';
+import fs from 'fs/promises';
 import { todo_list, get_folder_tree_structure, get_file_content, create_file_or_folder, edit_file } from './tools.js';
 
 // Execute tool calls with clean UI display
@@ -38,7 +39,7 @@ async function executeTool(toolName, args) {
       break;
 
     case 'get_file_content':
-      result = await get_file_content(args.path);
+      result = await get_file_content(args.filePath);
       if (result.success) {
         console.log('\n📄 FILE CONTENT:');
         console.log(`${'─'.repeat(80)}`);
@@ -188,10 +189,10 @@ const vertexTools = [
           items: {
             type: 'object',
             properties: {
-              oldText: { type: 'string', description: 'Text to find and replace' },
-              newText: { type: 'string', description: 'New text to replace with' }
+              old_string: { type: 'string', description: 'Text to find and replace' },
+              new_string: { type: 'string', description: 'New text to replace with' }
             },
-            required: ['oldText', 'newText']
+            required: ['old_string', 'new_string']
           }
         }
       }
@@ -199,7 +200,14 @@ const vertexTools = [
   }
 ];
 
-const systemPrompt = `You are a helpful AI assistant that can use tools to complete tasks.
+// Load system prompt from file
+let systemPrompt;
+try {
+  systemPrompt = await fs.readFile('./system-prompt.md', 'utf-8');
+  console.log('✅ Loaded system prompt from system-prompt.md');
+} catch (error) {
+  console.error('⚠️  Failed to load system-prompt.md, using default prompt');
+  systemPrompt = `You are a helpful AI assistant that can use tools to complete tasks.
 
 Available tools:
 - todo_list: Create and manage TODO lists
@@ -209,6 +217,7 @@ Available tools:
 - edit_file: Edit existing files by replacing text
 
 Use the tools by calling them as functions, not by describing them in your response.`;
+}
 
 async function testVertexAI() {
   console.log('\n' + '═'.repeat(80));
@@ -267,19 +276,28 @@ async function testVertexAI() {
             content: content.parts.map(p => p.text).join('\n')
           });
         } else if (content.role === 'model') {
-          // Model response with tool calls
-          openaiMessages.push({
-            role: 'model',
-            content: null,
-            tool_calls: content.parts.map((part, idx) => ({
-              id: `call_${idx}`,
-              type: 'function',
-              function: {
-                name: part.functionCall.name,
-                arguments: JSON.stringify(part.functionCall.args)
-              }
-            }))
-          });
+          // Check if this is a text response or tool calls
+          if (content.parts[0].text) {
+            // Text response (e.g., plan)
+            openaiMessages.push({
+              role: 'assistant',
+              content: content.parts.map(p => p.text).join('\n')
+            });
+          } else if (content.parts[0].functionCall) {
+            // Model response with tool calls
+            openaiMessages.push({
+              role: 'assistant',
+              content: null,
+              tool_calls: content.parts.map((part, idx) => ({
+                id: `call_${idx}`,
+                type: 'function',
+                function: {
+                  name: part.functionCall.name,
+                  arguments: JSON.stringify(part.functionCall.args)
+                }
+              }))
+            });
+          }
         } else if (content.role === 'function') {
           // Tool results - Vertex AI expects role: 'user' with tool results
           const toolResults = content.parts.map((part, i) => ({
@@ -297,6 +315,8 @@ async function testVertexAI() {
         }
       }
 
+      const useStreaming = process.env.STREAMING === 'true';
+      
       // Make request to Vertex AI
       const response = await fetch(`${ENDPOINT}/chat/completions`, {
         method: 'POST',
@@ -315,7 +335,8 @@ async function testVertexAI() {
               parameters: tool.parameters
             }
           })),
-          temperature: 0
+          temperature: 0,
+          stream: useStreaming
         })
       });
 
@@ -344,11 +365,21 @@ async function testVertexAI() {
 
         // Execute tools and add responses
         const functionResponses = [];
+        let taskComplete = false;
+        
         for (const toolCall of message.tool_calls) {
           const toolName = toolCall.function.name;
           const args = JSON.parse(toolCall.function.arguments);
 
           const result = await executeTool(toolName, args);
+
+          // Check if this was a todo_list call showing 100% completion
+          if (toolName === 'todo_list' && result.success && result.progress) {
+            const match = result.progress.match(/(\d+)\/(\d+)/);
+            if (match && match[1] === match[2] && parseInt(match[1]) >= 8) {
+              taskComplete = true;
+            }
+          }
 
           functionResponses.push({
             functionResponse: {
@@ -362,6 +393,14 @@ async function testVertexAI() {
           role: 'function',
           parts: functionResponses
         });
+
+        // If task is complete, stop the loop
+        if (taskComplete) {
+          console.log('\n' + '═'.repeat(80));
+          console.log('✅ TASK COMPLETED - All 8/8 tasks finished!');
+          console.log('═'.repeat(80));
+          continueLoop = false;
+        }
 
       } else {
         // No tool calls, final response

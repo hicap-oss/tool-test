@@ -310,13 +310,16 @@ Use the tools by calling them as functions, not by describing them in your respo
       { role: 'user', content: userMessage }
     ];
 
+    const useStreaming = process.env.STREAMING === 'true';
+    
     let response = await client.chat.completions.create({
       model: MODEL,
       messages: messages,
       tools: toolDefinitions,
       tool_choice: 'auto',
       temperature: 0,
-      system: systemPrompt
+      system: systemPrompt,
+      stream: useStreaming
     });
 
 
@@ -365,7 +368,8 @@ Use the tools by calling them as functions, not by describing them in your respo
           tools: toolDefinitions,
           tool_choice: 'auto',
           temperature: 0,
-          system: systemPrompt
+          system: systemPrompt,
+          stream: useStreaming
         });
       } else {
         // No more tool calls, print final response
