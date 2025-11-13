@@ -35,6 +35,12 @@ Tests basic tools using Vertex AI's native format (uses same tools as basic test
 npm run vertex-test
 ```
 
+### Flash Model Test
+Tests basic tools optimized for Gemini Flash models (sequential task processing):
+```bash
+npm run flash-test
+```
+
 ## What It Tests
 
 **Basic Test (`npm test`):**
@@ -52,6 +58,14 @@ npm run vertex-test
 - ✅ Folder tree structure
 - ✅ Node semantic search
 - ✅ Similar node finding
+
+**Flash Model Test (`npm run flash-test`):**
+- ✅ Sequential task processing (one task at a time)
+- ✅ Folder structure listing
+- ✅ File reading
+- ✅ File/folder creation
+- ✅ File editing
+- ✅ Optimized for Gemini Flash models
 
 ## Requirements
 

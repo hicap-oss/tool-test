@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node test.js",
     "code-test": "node test-code-agent.js",
-    "vertex-test": "node test-vertex.js"
+    "vertex-test": "node test-vertex.js",
+    "flash-test": "node test-flash.js"
   },
   "dependencies": {
     "openai": "^4.70.4",
